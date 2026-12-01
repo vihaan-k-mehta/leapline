@@ -71,7 +71,7 @@ try {
   await page.getByRole('button', { name: 'Done' }).click();
   await measure('slowmo8x.mp4', '0.125', 44.13, 'slowmo8x');
   await page.getByRole('button', { name: 'Done' }).click();
-  ok((await page.getByText('Best vertical').count()) === 1, 'home shows best vertical');
+  ok((await page.getByText(/Best standing vertical/).count()) === 1, 'home shows best standing vertical');
   await page.screenshot({ path: `${shots}/S03-home-filled.png`, fullPage: true });
 
   // Manual marking: invalid order

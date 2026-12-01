@@ -52,8 +52,16 @@
   const I = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
   const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  const counted = () => S.jumps.filter((j) => j.counted !== false);
-  const best = () => counted().reduce((b, j) => (!b || j.heightCm > b.heightCm ? j : b), null);
+  // Jump types are tracked separately. Stored keys: 'standing' and 'runup' (approach).
+  const TYPES = [['standing', 'Standing'], ['runup', 'Approach']];
+  const typeName = (t) => (t === 'runup' ? 'Approach' : 'Standing');
+  const curType = () => S.profile?.mode || 'standing';
+  const setType = (t) => { S.profile.mode = t; save(); };
+  const goalFor = (t) => (t === 'runup' ? S.profile.goalApproachCm || Math.round(S.profile.goalCm * 1.15) : S.profile.goalCm);
+  const counted = (t) => S.jumps.filter((j) => j.counted !== false && (!t || (j.type || 'standing') === t));
+  const best = (t = curType()) => counted(t).reduce((b, j) => (!b || j.heightCm > b.heightCm ? j : b), null);
+  const seg = (id, cur) => `<div class="seg" id="${id}" role="group" aria-label="Jump type">${TYPES.map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="${v === cur}">${l}</button>`).join('')}</div>`;
+  const bindSeg = (id, fn) => { const el = $('#' + id); if (el) el.onclick = (e) => { const b = e.target.closest('button'); if (b) { setType(b.dataset.v); fn(b.dataset.v); } }; };
   function weekNo() {
     if (!S.profile) return 1;
     return Math.min(S.profile.weeks, Math.max(1, Math.floor((startOfWeek(Date.now()) - startOfWeek(S.profile.start)) / (7 * dayMs)) + 1));
@@ -66,7 +74,7 @@
     if (cleanup) { cleanup(); cleanup = null; }
     route = r;
     if (!S.profile && r !== 'onboard') route = 'welcome';
-    $('#tabs').hidden = ['welcome', 'onboard', 'workout'].includes(route);
+    $('#tabs').hidden = ['welcome', 'onboard', 'workout', 'live'].includes(route);
     document.querySelectorAll('.tab').forEach((b) => b.setAttribute('aria-current', b.dataset.go === route ? 'page' : 'false'));
     window.scrollTo(0, 0);
     (SCREENS[route] || SCREENS.home)(opts || {});
@@ -83,7 +91,7 @@
         <p class="muted">Film a jump in slow motion, get your vertical to the centimetre-ish, and follow a plan that adapts to how your legs feel. No account, no paywall, no trial that turns into a bill.</p>
       </div>
       <ul class="list" style="margin:8px 0 24px">
-        <li class="feat">${I('video')}<span>Vertical, hang time and takeoff speed from any slow-mo video</span></li>
+        <li class="feat">${I('video')}<span>Live test: it tells you when to jump and measures you automatically</span></li>
         <li class="feat">${I('target')}<span>Your touch height, and how far you are from the rim or net</span></li>
         <li class="feat">${I('calendar')}<span>A 3-phase plan for gym or home, 2–4 days a week</span></li>
         <li class="feat">${I('lock')}<span>Everything stays on this phone</span></li>
@@ -159,9 +167,10 @@
 
   // ---------- home ----------
   SCREENS.home = () => {
-    const p = S.profile, b = best(), wk = weekNo(), phase = Plan.phaseForWeek(wk, p.weeks);
+    const p = S.profile, t = curType(), b = best(t), goal = goalFor(t), wk = weekNo(), phase = Plan.phaseForWeek(wk, p.weeks);
     const keys = Plan.sessionKeysFor(p.days), done = sessionsThisWeek().length;
-    const gap = b ? p.goalCm - b.heightCm : null;
+    const gap = b ? goal - b.heightCm : null;
+    const other = best(t === 'runup' ? 'standing' : 'runup');
     const last = S.jumps.filter((j) => j.flight).sort((a, c) => c.date - a.date)[0];
     const stale = !last || Date.now() - last.date > 7 * dayMs;
     const today = (new Date().getDay() + 6) % 7;
@@ -170,16 +179,17 @@
     app.innerHTML = `
       <div class="row between"><div class="logo"><img src="icons/icon.svg" alt="">Leapline</div><span class="pill">Week ${wk} of ${p.weeks}</span></div>
       <h1 style="margin-top:20px">${p.name ? `Hey ${esc(p.name)}.` : 'Ready to jump?'}</h1>
+      ${seg('htype', t)}
       <div class="card">
-        <div class="muted small">Best vertical</div>
+        <div class="row between"><span class="muted small">Best ${typeName(t).toLowerCase()} vertical</span>${other ? `<span class="xs muted">${typeName(t === 'runup' ? 'standing' : 'runup')}: ${len(other.heightCm)} ${unit()}</span>` : ''}</div>
         ${b ? `<div class="big">${len(b.heightCm)}<small>${unit()}</small></div>
-          <div class="row between small" style="margin-top:12px"><span class="muted">Goal ${len(p.goalCm)} ${unit()}</span>
+          <div class="row between small" style="margin-top:12px"><span class="muted">Goal ${len(goal)} ${unit()}</span>
           <span class="${gap <= 0 ? 'success-t' : ''}">${gap <= 0 ? 'Goal reached' : `${len(gap)} ${unit()} to go`}</span></div>
-          <div class="bar" style="margin-top:8px"><i style="width:${Math.min(100, (b.heightCm / p.goalCm) * 100)}%"></i></div>`
-        : `<div class="big">—</div><p class="muted small" style="margin-top:8px">No jumps yet. Your first measurement sets the baseline for the plan.</p>`}
+          <div class="bar" style="margin-top:8px"><i style="width:${Math.min(100, (b.heightCm / goal) * 100)}%"></i></div>`
+        : `<div class="big">—</div><p class="muted small" style="margin-top:8px">No ${typeName(t).toLowerCase()} jumps yet. Your first test sets the baseline.</p>`}
       </div>
       ${stale && b ? `<div class="card notice small">${I('clock')}<span>It's been over a week since your last measured jump. Test again to keep the plan honest.</span></div>` : ''}
-      <button class="btn primary block" id="film">${I('video')}Measure a jump</button>
+      <button class="btn primary block" id="film">${I('video')}Test my ${typeName(t).toLowerCase()} jump</button>
       <h2>This week · ${esc(phase.name)}</h2>
       <div class="week" aria-label="Training days">${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((l, i) => `<div class="day ${trainDays.includes(i) ? 'train' : ''} ${doneDays.has(i) ? 'done' : ''} ${i === today ? 'today' : ''}">${l}</div>`).join('')}</div>
       <div class="card row between">
@@ -189,6 +199,7 @@
       ${b ? touchCard(b) : ''}`;
     $('#film').onclick = () => go('measure');
     $('#train').onclick = () => go('train');
+    bindSeg('htype', () => go('home'));
   };
 
   function touchCard(j) {
@@ -205,30 +216,110 @@
   }
 
   // ---------- measure ----------
-  SCREENS.measure = () => {
+  SCREENS.measure = (opts) => {
+    const t = curType();
     app.innerHTML = `
-      <h1>Measure a jump</h1>
-      <details class="card small howto" ${S.jumps.some((j) => j.flight) ? '' : 'open'}>
-        <summary>How to film ${I('chevD')}</summary>
+      <h1>Test your jump</h1>
+      ${seg('mtype', t)}
+      <div class="card small">
+        <h3>${t === 'runup' ? 'Approach jump' : 'Standing jump'}</h3>
         <ol style="margin:8px 0 0;padding-left:20px" class="muted">
-          <li>Use <b>Slo-mo</b> (Camera → Slo-mo). 240 fps is most accurate.</li>
-          <li>Phone still, side-on, around hip height, 3–4 m away.</li>
-          <li>Whole body in frame — feet and floor visible the whole time.</li>
-          <li>Jump, land, stay in frame a moment. Land tall, not in a deep squat.</li>
+          <li>Prop your phone up at about hip height, side-on to where you'll jump, 3–4 m away.</li>
+          <li>Plain wall and floor behind you; shoes that stand out from the floor.</li>
+          ${t === 'runup'
+            ? `<li>First stand on your takeoff spot so it can see you. Then walk back to your start mark, wait for <b>Go</b>, run in and jump.</li>
+               <li>Take off and land inside the frame.</li>`
+            : `<li>Step into the frame and hold still. When you hear <b>Jump</b>, jump as high as you can.</li>
+               <li>Land where you took off, and land tall.</li>`}
         </ol>
-      </details>
-      <label class="btn primary block" for="vid" style="color:var(--on-accent);margin:0">${I('video')}Choose or film a video</label>
+      </div>
+      <div class="row" style="margin:8px 0 12px">
+        <span class="small muted grow">Camera</span>
+        <div class="seg sm" id="facing" role="group" aria-label="Camera">${[['user', 'Front'], ['environment', 'Back']].map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="${v === (S.profile.facing || 'user')}">${l}</button>`).join('')}</div>
+      </div>
+      <button class="btn primary block" id="golive">${I('video')}Start live test</button>
+      <label class="btn block" for="vid" style="margin:12px 0 0;color:var(--text)">${I('upload')}Use a slow-mo video instead</label>
       <input id="vid" type="file" accept="video/*" class="hidden">
+      <p class="xs muted" style="margin-top:12px">Live uses your camera's frame rate (often 60 fps, about ±2 cm). A 240 fps Slo-mo video is the most accurate.</p>
       <div id="work"></div>`;
     let url = null, cancelled = false;
     cleanup = () => { cancelled = true; if (url) URL.revokeObjectURL(url); };
+    bindSeg('mtype', () => go('measure'));
+    $('#facing').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; S.profile.facing = b.dataset.v; save(); go('measure'); };
+    $('#golive').onclick = () => { Live.unlockAudio(); go('live'); };
     $('#vid').onchange = (e) => {
       const f = e.target.files[0]; if (!f) return;
       if (url) URL.revokeObjectURL(url);
       url = URL.createObjectURL(f);
       setupMarker(url, () => cancelled);
     };
+    if (opts.review) { url = opts.review; setupMarker(url, () => cancelled); setTimeout(() => $('#work').scrollIntoView(), 50); }
   };
+
+  // ---------- live test ----------
+  SCREENS.live = () => {
+    const t = curType(), facing = S.profile.facing || 'user';
+    app.innerHTML = `
+      <div class="row between"><button class="btn sm" id="lstop">${I('x')}Stop</button><span class="pill">${typeName(t)}</span></div>
+      <div class="live ${facing === 'user' ? 'mirror' : ''}">
+        <video id="lv" playsinline muted autoplay></video>
+        <div class="live-big" id="lbig" aria-hidden="true"></div>
+      </div>
+      <div class="card live-status" id="lstat" role="status" aria-live="assertive">Starting camera…</div>
+      <p class="xs muted" id="lfps"></p>`;
+    let session = null, gone = false;
+    cleanup = () => { gone = true; session?.stop(); };
+    $('#lstop').onclick = () => go('measure');
+    Live.start({
+      video: $('#lv'), mode: t === 'runup' ? 'approach' : 'standing', facing, heightCm: S.profile.heightCm,
+      onStatus(text, tone, big) {
+        if (gone) return;
+        const st = $('#lstat'); st.textContent = text; st.dataset.tone = tone || '';
+        const bg = $('#lbig'); bg.textContent = big || ''; bg.classList.toggle('on', !!big);
+      },
+      onError(msg, blob) {
+        if (gone) return;
+        $('#lstat').textContent = msg; $('#lstat').dataset.tone = 'warn';
+        $('#lbig').classList.remove('on');
+        const row = document.createElement('div'); row.className = 'grid2'; row.style.marginTop = '12px';
+        row.innerHTML = `<button class="btn primary" id="lretry">Try again</button>${blob ? '<button class="btn" id="lrev">Review frames</button>' : '<button class="btn" id="lback">Back</button>'}`;
+        $('#lstat').after(row);
+        $('#lretry').onclick = () => go('live');
+        if ($('#lrev')) $('#lrev').onclick = () => go('measure', { review: URL.createObjectURL(blob) });
+        if ($('#lback')) $('#lback').onclick = () => go('measure');
+      },
+      onDone(res) {
+        if (gone) return;
+        session = null;
+        const chk = Measure.check(res.flight);
+        if (!chk.ok) return this.onError(chk.msg, res.recording);
+        const r = Measure.fromFlight(res.flight);
+        const prevBest = best(t);
+        const j = {
+          id: uid(), date: Date.now(), flight: res.flight, heightCm: r.heightM * 100, errCm: Measure.errorM(res.flight, res.fps) * 100,
+          takeoffMs: r.takeoffMs, fps: res.fps, type: t, counted: true, source: 'live',
+          phases: { loadDepthCm: res.loadDepthCm, loadToTakeoff: res.loadToTakeoff, peakClearCm: res.peakClearCm, times: res.times },
+          frames: res.frames,
+        };
+        S.jumps.push(j);
+        pruneFrames();
+        const isPB = !prevBest || j.heightCm > prevBest.heightCm;
+        const newMs = checkMilestones(j);
+        save();
+        go('result', { j, isPB, newMs, recording: res.recording });
+      },
+    }).then((s2) => {
+      if (gone) return s2.stop();
+      session = s2;
+      if (s2.settings?.frameRate) $('#lfps').textContent = `Camera: ${Math.round(s2.settings.frameRate)} fps`;
+    });
+  };
+
+  // Phase snapshots are small JPEGs; keep them for the 15 most recent jumps so storage stays small.
+  function pruneFrames() {
+    const withFrames = S.jumps.filter((j) => j.frames).sort((a, b) => b.date - a.date);
+    withFrames.slice(15).forEach((j) => delete j.frames);
+  }
 
   function setupMarker(url, isCancelled) {
     const w = $('#work');
@@ -261,12 +352,13 @@
           <button class="mark" id="mt"><div class="xs muted">Takeoff</div><b id="mtv">not set</b></button>
           <button class="mark" id="ml"><div class="xs muted">Landing</div><b id="mlv">not set</b></button>
         </div>
-        <label>Jump type</label><div class="row wrap" id="jtype">${chips([['standing', 'Standing'], ['runup', 'Run-up']], 'standing')}</div>
+        <p class="small muted" style="margin-top:12px">Saves as a <b>${typeName(curType()).toLowerCase()}</b> jump.</p>
         <p class="small danger-t" id="merr" role="alert" style="margin-top:12px"></p>
         <button class="btn primary block" id="calc" disabled>Get my vertical</button>
       </div>`;
     const v = $('#v');
-    let fileFps = 30, takeoff = null, landing = null, type = 'standing';
+    let fileFps = 30, takeoff = null, landing = null;
+    const type = curType();
     const frame = () => 1 / fileFps;
     const speed = () => parseFloat($('#speed').value);
     const updateHint = () => {
@@ -285,7 +377,13 @@
       $('#calc').disabled = !(takeoff != null && landing != null);
     };
     v.addEventListener('loadedmetadata', async () => {
-      if (!isFinite(v.duration)) { $('#fpsl').textContent = 'Could not read this video. Try another file.'; return; }
+      if (!isFinite(v.duration)) {
+        // MediaRecorder files can report an infinite duration until seeked to the end once.
+        v.currentTime = 1e101;
+        await new Promise((r) => v.addEventListener('durationchange', r, { once: true }));
+        v.currentTime = 0;
+        if (!isFinite(v.duration)) { $('#fpsl').textContent = 'Could not read this video. Try another file.'; return; }
+      }
       const f = await Measure.detectFps(v);
       if (f && f > 10 && f < 1000) fileFps = f;
       $('#fpsl').textContent = f ? `${fileFps} fps file` : `assuming ${fileFps} fps`;
@@ -302,7 +400,6 @@
     $('#b10').onclick = () => stepBy(-10); $('#b1').onclick = () => stepBy(-1); $('#f1').onclick = () => stepBy(1);
     $('#mt').onclick = () => { takeoff = v.currentTime; refresh(); };
     $('#ml').onclick = () => { landing = v.currentTime; refresh(); };
-    $('#jtype').onclick = (e) => { const b = e.target.closest('.chip'); if (!b) return; type = b.dataset.v; $('#jtype').innerHTML = chips([['standing', 'Standing'], ['runup', 'Run-up']], type); };
     $('#auto').onclick = async () => {
       const btn = $('#auto'); btn.disabled = true; btn.textContent = 'Scanning video…';
       $('#aprog').classList.remove('hidden');
@@ -328,7 +425,7 @@
       if (!chk.ok) { $('#merr').textContent = chk.msg; return; }
       const cap = fileFps / speed();
       const r = Measure.fromFlight(flight);
-      const prevBest = best();
+      const prevBest = best(type);
       const j = { id: uid(), date: Date.now(), flight, heightCm: r.heightM * 100, errCm: Measure.errorM(flight, cap) * 100, takeoffMs: r.takeoffMs, fps: Math.round(cap), type, counted: true, source: 'video' };
       S.jumps.push(j);
       const isPB = !prevBest || j.heightCm > prevBest.heightCm;
@@ -348,17 +445,18 @@
     ];
     const relevant = ms.filter(([id]) => (p.sport === 'volleyball' ? true : !id.startsWith('net')));
     for (const [id, label, h] of relevant) if (touch >= h && !S.milestones.includes(id)) { S.milestones.push(id); out.push(label); }
-    if (p.goalCm && j.heightCm >= p.goalCm && !S.milestones.includes('goal')) { S.milestones.push('goal'); out.push('Goal reached'); }
+    const gk = j.type === 'runup' ? 'goal_runup' : 'goal';
+    if (j.heightCm >= goalFor(j.type) && !S.milestones.includes(gk)) { S.milestones.push(gk); out.push(`${typeName(j.type)} goal reached`); }
     return out;
   }
 
   // ---------- result ----------
-  SCREENS.result = ({ j, isPB, newMs = [] }) => {
+  SCREENS.result = ({ j, isPB, newMs = [], recording }) => {
     if (!j) return go('home');
     app.innerHTML = `
       <h1>${isPB ? 'New personal best' : 'Jump measured'}</h1>
       <div class="card">
-        <div class="muted small">Vertical · ${j.type === 'runup' ? 'run-up' : 'standing'}</div>
+        <div class="muted small">${typeName(j.type)} vertical</div>
         <div class="big land"><span id="count">${len(j.heightCm)}</span><small>${unit()}</small></div>
         <div class="xs muted" style="margin-top:6px">± ${len(j.errCm, 1)} ${unit()} from frame timing at ${j.fps} fps</div>
         <div class="grid3" style="margin-top:16px">
@@ -367,19 +465,39 @@
           <div class="stat"><b>${j.fps}</b><span>fps</span></div>
         </div>
       </div>
+      ${j.frames ? phaseStrip(j) : ''}
       ${newMs.map((m) => `<div class="card notice">${I('trophy')}<span><b>Milestone</b> · ${esc(m)}</span></div>`).join('')}
       ${touchCard(j)}
       <div class="grid2"><button class="btn" id="share">${I('share')}Share card</button><button class="btn" id="again">Measure another</button></div>
+      ${recording ? '<button class="btn block" id="review" style="margin-top:12px">Review frame by frame</button>' : ''}
       <button class="btn block" id="drop" style="margin-top:12px">Don't count this jump</button>
       <button class="btn primary block" id="home" style="margin-top:12px">Done</button>
       <p class="xs muted" style="margin-top:12px">Flight-time estimate. Landing with bent knees or tucked legs adds air time and inflates the number — land tall for honest results.</p>`;
     countUp($('#count'), j.heightCm);
     if (isPB) navigator.vibrate?.([12, 60, 12]);
     $('#share').onclick = () => shareCard(j);
-    $('#again').onclick = () => go('measure');
+    $('#again').onclick = () => go(j.source === 'live' ? 'live' : 'measure');
+    if ($('#review')) $('#review').onclick = () => { S.jumps = S.jumps.filter((y) => y.id !== j.id); save(); go('measure', { review: URL.createObjectURL(recording) }); };
     $('#home').onclick = () => go('home');
     $('#drop').onclick = () => { const x = S.jumps.find((y) => y.id === j.id); if (x) x.counted = false; save(); toast('Left out of your stats'); go('home'); };
   };
+
+  function phaseStrip(j) {
+    const ph = j.phases || {}, tm = ph.times || {};
+    const rel = (k) => (tm[k] != null && tm.takeoff != null ? `${(tm[k] - tm.takeoff >= 0 ? '+' : '')}${(tm[k] - tm.takeoff).toFixed(2)} s` : '');
+    const cells = [
+      ['load', 'Load', ph.loadDepthCm != null ? `${len(ph.loadDepthCm, 0)} ${unit()} dip` : '', rel('load')],
+      ['takeoff', 'Takeoff', `${j.takeoffMs.toFixed(2)} m/s`, '0.00 s'],
+      ['peak', 'Peak', `${len(j.heightCm)} ${unit()}`, rel('peak')],
+      ['landing', 'Landing', `${j.flight.toFixed(2)} s air`, rel('landing')],
+    ];
+    return `<div class="card"><h3>Your jump, phase by phase</h3>
+      <div class="phases">${cells.map(([k, label, val, when]) => `<figure>
+        <img src="${j.frames[k]}" alt="${label} frame">
+        <figcaption><b>${label}</b><span>${val}</span><span class="xs muted num">${when}</span></figcaption></figure>`).join('')}</div>
+      ${ph.loadToTakeoff != null ? `<p class="small muted" style="margin:12px 0 0">Load to takeoff in <b style="color:var(--text)">${ph.loadToTakeoff.toFixed(2)} s</b>. A quicker, deeper-enough dip usually means more pop.</p>` : ''}
+    </div>`;
+  }
 
   // The one authored moment: the result number counts up as it lands.
   function countUp(el, cm) {
@@ -404,7 +522,7 @@
     const stats = [['HANG TIME', j.flight.toFixed(2) + ' s'], ['TAKEOFF', j.takeoffMs.toFixed(1) + ' m/s'], ['TOUCH', imperial() ? ftin(S.profile.reachCm + j.heightCm) : Math.round(S.profile.reachCm + j.heightCm) + ' cm']];
     stats.forEach(([k, val], i) => { const y = 760 + i * 150; x.fillStyle = '#9aa3b2'; x.font = '600 36px system-ui'; x.fillText(k, 90, y); x.fillStyle = '#f1f3f6'; x.font = '700 72px system-ui'; x.fillText(val, 90, y + 78); });
     x.fillStyle = '#c8f04a'; x.font = '800 48px system-ui'; x.fillText('Leapline', 90, 1270);
-    x.fillStyle = '#9aa3b2'; x.font = '500 32px system-ui'; x.fillText(fmtDate(j.date) + ' · ' + (j.type === 'runup' ? 'run-up' : 'standing'), 330, 1268);
+    x.fillStyle = '#9aa3b2'; x.font = '500 32px system-ui'; x.fillText(fmtDate(j.date) + ' · ' + typeName(j.type).toLowerCase(), 330, 1268);
     const blob = await new Promise((r) => c.toBlob(r, 'image/png'));
     const file = new File([blob], 'leapline-vertical.png', { type: 'image/png' });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
@@ -527,37 +645,40 @@
 
   // ---------- progress ----------
   SCREENS.progress = () => {
-    const p = S.profile, js = S.jumps.slice().sort((a, b) => b.date - a.date);
+    const p = S.profile, t = curType(), goal = goalFor(t);
+    const js = S.jumps.filter((j) => (j.type || 'standing') === t).sort((a, b) => b.date - a.date);
     const weekly = new Map();
-    counted().forEach((j) => { const w = +startOfWeek(j.date); weekly.set(w, Math.max(weekly.get(w) || 0, j.heightCm)); });
+    counted(t).forEach((j) => { const w = +startOfWeek(j.date); weekly.set(w, Math.max(weekly.get(w) || 0, j.heightCm)); });
     const pts = [...weekly.entries()].sort((a, b) => a[0] - b[0]);
-    const b = best();
+    const b = best(t);
     let eta = '';
-    if (pts.length >= 3 && b && b.heightCm < p.goalCm) {
+    if (pts.length >= 3 && b && b.heightCm < goal) {
       const xs = pts.map(([w]) => (w - pts[0][0]) / (7 * dayMs)), ys = pts.map(([, h]) => h);
       const mx = xs.reduce((a, c) => a + c) / xs.length, my = ys.reduce((a, c) => a + c) / ys.length;
       const slope = xs.reduce((a, x, i) => a + (x - mx) * (ys[i] - my), 0) / xs.reduce((a, x) => a + (x - mx) ** 2, 0);
       if (slope > 0.05) {
-        const weeksTo = (p.goalCm - (my + slope * (xs[xs.length - 1] - mx))) / slope;
+        const weeksTo = (goal - (my + slope * (xs[xs.length - 1] - mx))) / slope;
         eta = `At your current rate (+${len(slope, 2)} ${unit()}/week) you'd hit your goal around <b>${fmtDate(Date.now() + weeksTo * 7 * dayMs)}</b>.`;
       } else eta = 'Your weekly best is flat right now. That’s normal in heavy phases — power usually shows up after.';
     } else if (pts.length < 3) eta = 'Measure at least once a week for 3 weeks to see a projection.';
     const lastWeek = pts.length >= 2 ? pts[pts.length - 1][1] - pts[pts.length - 2][1] : null;
     app.innerHTML = `
       <h1>Progress</h1>
+      ${seg('ptype', t)}
       <div class="grid3">
         <div class="stat"><b>${b ? len(b.heightCm) : '—'}</b><span>best (${unit()})</span></div>
         <div class="stat"><b>${lastWeek == null ? '—' : (lastWeek >= 0 ? '+' : '') + len(lastWeek)}</b><span>vs last week</span></div>
         <div class="stat"><b>${S.sessions.length}</b><span>sessions</span></div>
       </div>
-      <div class="card">${pts.length ? chart(pts, p.goalCm) : '<p class="muted small" style="margin:0">Your weekly best shows up here after your first measured jump.</p>'}
+      <div class="card">${pts.length ? chart(pts, goal) : '<p class="muted small" style="margin:0">Your weekly best shows up here after your first measured jump.</p>'}
         ${eta ? `<p class="small muted" style="margin:12px 0 0">${eta}</p>` : ''}</div>
       <h2>All jumps</h2>
       <div class="card">${js.length ? `<ul class="list">${js.map((j) => `<li>
           <div class="grow"><b class="${j.counted === false ? 'muted' : ''}">${len(j.heightCm)} ${unit()}</b> ${b && j.id === b.id ? '<span class="pill accent">PB</span>' : ''}
-          <div class="xs muted">${fmtDate(j.date)} · ${j.source === 'self-reported' ? 'self-reported' : `${j.type === 'runup' ? 'run-up' : 'standing'} · ${j.flight.toFixed(3)} s · ${j.fps} fps`}</div></div>
+          <div class="xs muted">${fmtDate(j.date)} · ${j.source === 'self-reported' ? 'self-reported' : `${j.source === 'live' ? 'live' : 'video'} · ${j.flight.toFixed(3)} s · ${j.fps} fps`}</div></div>
           <button class="btn sm" data-tog="${j.id}">${j.counted === false ? 'Count' : 'Exclude'}</button>
-          <button class="btn sm danger" data-del="${j.id}" aria-label="Delete jump">${I('trash')}</button></li>`).join('')}</ul>` : '<p class="muted small" style="margin:0">No jumps yet.</p>'}</div>`;
+          <button class="btn sm danger" data-del="${j.id}" aria-label="Delete jump">${I('trash')}</button></li>`).join('')}</ul>` : `<p class="muted small" style="margin:0">No ${typeName(t).toLowerCase()} jumps yet.</p>`}</div>`;
+    bindSeg('ptype', () => go('progress'));
     app.querySelectorAll('[data-tog]').forEach((x) => (x.onclick = () => { const j = S.jumps.find((y) => y.id === x.dataset.tog); j.counted = j.counted === false; save(); go('progress'); }));
     app.querySelectorAll('[data-del]').forEach((x) => (x.onclick = () => { if (confirm('Delete this jump?')) { S.jumps = S.jumps.filter((y) => y.id !== x.dataset.del); save(); go('progress'); } }));
   };
@@ -588,7 +709,8 @@
       <div class="card" style="margin-top:8px">
         <label style="margin-top:0">Units</label><div class="row wrap" id="units">${chips([['in', 'Inches'], ['cm', 'Centimetres']], p.units)}</div>
         <label for="reach">Standing reach (${unit()})</label><input id="reach" type="number" inputmode="decimal" value="${fromCm(p.reachCm).toFixed(1)}">
-        <label for="goal">Goal vertical (${unit()})</label><input id="goal" type="number" inputmode="decimal" value="${fromCm(p.goalCm).toFixed(1)}">
+        <label for="goal">Standing goal (${unit()})</label><input id="goal" type="number" inputmode="decimal" value="${fromCm(p.goalCm).toFixed(1)}">
+        <label for="goalA">Approach goal (${unit()})</label><input id="goalA" type="number" inputmode="decimal" value="${fromCm(goalFor('runup')).toFixed(1)}">
         <button class="btn primary block" id="saveP" style="margin-top:16px">Save changes</button>
       </div>
       <div class="group-label">Plan</div>
@@ -610,7 +732,8 @@
     $('#units').onclick = (e) => { const b = e.target.closest('.chip'); if (!b) return; p.units = b.dataset.v; save(); go('settings'); };
     $('#saveP').onclick = () => {
       const r = parseFloat($('#reach').value), g = parseFloat($('#goal').value);
-      if (r > 0) p.reachCm = toCm(r); if (g > 0) p.goalCm = toCm(g);
+      const ga = parseFloat($('#goalA').value);
+      if (r > 0) p.reachCm = toCm(r); if (g > 0) p.goalCm = toCm(g); if (ga > 0) p.goalApproachCm = toCm(ga);
       save(); toast('Saved');
     };
     $('#redo').onclick = () => go('onboard');

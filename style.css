@@ -131,3 +131,25 @@ details.howto summary .ic{transition:transform .2s var(--ease-out);color:var(--m
 label.group-row{margin:0;color:var(--text);font-size:16px}
 .pill{white-space:nowrap}
 .touch{font-family:var(--display);font-size:40px;line-height:1.05;font-weight:700;font-variant-numeric:tabular-nums}
+/* segmented control */
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;background:var(--surface-2);border:1px solid var(--border);border-radius:var(--r-md);padding:4px;margin:8px 0 4px}
+.seg button{min-height:40px;border:0;border-radius:9px;background:none;color:var(--muted);font-weight:600;cursor:pointer;font-size:15px}
+.seg button[aria-pressed=true]{background:var(--accent);color:var(--on-accent)}
+.seg button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.seg.sm{margin:0;min-width:160px}
+.seg.sm button{min-height:36px;font-size:14px}
+/* live camera */
+.live{position:relative;margin:12px 0;border-radius:var(--r-lg);overflow:hidden;background:#000;aspect-ratio:3/4}
+.live video{width:100%;height:100%;max-height:none;object-fit:cover;border-radius:0}
+.live.mirror video{transform:scaleX(-1)}
+.live-big{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--display);font-weight:700;font-size:120px;color:var(--accent);text-shadow:0 4px 24px rgba(0,0,0,.6);opacity:0;transform:scale(.9);transition:opacity .2s,transform .3s var(--ease-out);pointer-events:none}
+.live-big.on{opacity:1;transform:none}
+.live-status{font-size:18px;font-weight:600;text-align:center;min-height:64px;display:grid;place-items:center}
+.live-status[data-tone=warn]{background:var(--danger-tint);border-color:rgba(255,107,107,.4)}
+.live-status[data-tone=go]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+/* phase strip */
+.phases{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+.phases figure{margin:0}
+.phases img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:var(--r-sm);display:block;background:#000}
+.phases figcaption{display:flex;flex-direction:column;gap:2px;margin-top:6px;font-size:13px;line-height:1.3}
+.phases figcaption b{font-size:13px}

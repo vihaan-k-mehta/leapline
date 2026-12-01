@@ -4,7 +4,7 @@ Import slow-motion video,measure,must,yes,yes,real-speed or 4x/8x slowed files; 
 Mark/fix takeoff and landing frames,measure,must,yes,yes,frame stepping +-1/+-10
 Auto-find takeoff and landing,measure,should,yes,partial,feet tracking without ML; needs contrasting shoes/floor; no body-pose model
 Refuse/warn on unmeasurable clips,measure,should,yes,yes,implausible air time refused; low-fps warning; auto-find explains failure
-Standing vs run-up tag,measure,should,yes,partial,user tags it; not auto-detected
+Standing vs run-up tag,measure,should,yes,yes,user picks the mode up front; tracked separately
 Result: vertical hang time takeoff speed,result,must,yes,yes,plus +- error bar
 Touch height and gap to rim/net,result,should,yes,yes,
 Personal best + milestones,result,could,yes,yes,
@@ -24,3 +24,6 @@ Delete all data,settings,must,yes,yes,
 Inactivity reminder,engagement,could,yes,partial,in-app banner after 7 days; no push notifications
 Backup export/import,settings,could,no,yes,added
 Accuracy error bar on every result,result,could,no,yes,added
+Live camera test with voice cues,measure,could,no,yes,added: get-in-frame coaching -> jump/go cue -> auto measure
+Phase breakdown: load / takeoff / peak / landing,result,could,no,yes,added: snapshots + dip depth + load-to-takeoff time
+Separate standing and approach tracking + goals,progress,could,no,yes,added
