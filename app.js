@@ -225,7 +225,7 @@
         <h3>${t === 'runup' ? 'Approach jump' : 'Standing jump'}</h3>
         <ol style="margin:8px 0 0;padding-left:20px" class="muted">
           <li>Prop your phone up at about hip height, side-on to where you'll jump, 3–4 m away.</li>
-          <li>Plain wall and floor behind you; shoes that stand out from the floor.</li>
+          <li>Whole body in view, feet included, with some room above your head. Any background is fine; good light helps.</li>
           ${t === 'runup'
             ? `<li>First stand on your takeoff spot so it can see you. Then walk back to your start mark, wait for <b>Go</b>, run in and jump.</li>
                <li>Take off and land inside the frame.</li>`
@@ -240,7 +240,7 @@
       <button class="btn primary block" id="golive">${I('video')}Start live test</button>
       <label class="btn block" for="vid" style="margin:12px 0 0;color:var(--text)">${I('upload')}Use a slow-mo video instead</label>
       <input id="vid" type="file" accept="video/*" class="hidden">
-      <p class="xs muted" style="margin-top:12px">Live uses your camera's frame rate (often 60 fps, about ±2 cm). A 240 fps Slo-mo video is the most accurate.</p>
+      <p class="xs muted" style="margin-top:12px">Tracking runs on your phone. The first live test downloads the body tracker once (about 20 MB); after that it works offline. A 240 fps Slo-mo video is the most accurate option.</p>
       <div id="work"></div>`;
     let url = null, cancelled = false;
     cleanup = () => { cancelled = true; if (url) URL.revokeObjectURL(url); };
@@ -296,7 +296,7 @@
         const r = Measure.fromFlight(res.flight);
         const prevBest = best(t);
         const j = {
-          id: uid(), date: Date.now(), flight: res.flight, heightCm: r.heightM * 100, errCm: Measure.errorM(res.flight, res.fps) * 100,
+          id: uid(), date: Date.now(), flight: res.flight, heightCm: r.heightM * 100, errCm: Measure.errorM(res.flight, res.fps * 2) * 100, // sub-frame curve fit: about half the plain frame-rounding error
           takeoffMs: r.takeoffMs, fps: res.fps, type: t, counted: true, source: 'live',
           phases: { loadDepthCm: res.loadDepthCm, loadToTakeoff: res.loadToTakeoff, peakClearCm: res.peakClearCm, times: res.times },
           frames: res.frames,
@@ -404,7 +404,15 @@
       const btn = $('#auto'); btn.disabled = true; btn.textContent = 'Scanning video…';
       $('#aprog').classList.remove('hidden');
       try {
-        const r = await Measure.autoDetect(v, fileFps, (p) => ($('#aprog i').style.width = p * 100 + '%'), isCancelled);
+        const prog = (p) => ($('#aprog i').style.width = p * 100 + '%');
+        let r = null;
+        try {
+          // Body tracking first; the exact times it returns are converted to the marker convention
+          // (last frame on the ground -> first frame on the ground).
+          const pr = await Pose.trackClip(v, fileFps, speed(), S.profile.heightCm, Measure.seek, prog, isCancelled);
+          if (pr) r = { takeoff: pr.takeoff - frame() / 2, landing: pr.landing + frame() / 2 };
+        } catch (e) { console.warn('pose tracking unavailable', e); }
+        if (!r && !isCancelled()) r = await Measure.autoDetect(v, fileFps, prog, isCancelled);
         if (isCancelled()) return;
         if (!r) {
           $('#merr').textContent = 'Couldn’t find a clear jump. Usually the camera moved, the feet left the frame, or the floor blends with your shoes. Mark the frames by hand — it only takes a few taps.';

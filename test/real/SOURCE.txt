@@ -1,0 +1,1 @@
+person.rgb: one 360x640 RGB frame from "Conditioning Drill 3: Alternate Staggered Squat Jump" (U.S. Army, public domain, Wikimedia Commons), used by make_real.py.

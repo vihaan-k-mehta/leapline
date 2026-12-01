@@ -2,7 +2,7 @@ feature,area,priority,original,clone,notes
 Measure height from phone video via flight time,measure,must,yes,yes,h=g*t^2/8
 Import slow-motion video,measure,must,yes,yes,real-speed or 4x/8x slowed files; fps auto-detected
 Mark/fix takeoff and landing frames,measure,must,yes,yes,frame stepping +-1/+-10
-Auto-find takeoff and landing,measure,should,yes,partial,feet tracking without ML; needs contrasting shoes/floor; no body-pose model
+Auto-find takeoff and landing,measure,should,yes,yes,on-device MediaPipe pose; sub-frame takeoff fit + hip-apex symmetry
 Refuse/warn on unmeasurable clips,measure,should,yes,yes,implausible air time refused; low-fps warning; auto-find explains failure
 Standing vs run-up tag,measure,should,yes,yes,user picks the mode up front; tracked separately
 Result: vertical hang time takeoff speed,result,must,yes,yes,plus +- error bar

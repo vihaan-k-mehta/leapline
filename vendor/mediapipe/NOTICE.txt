@@ -1,0 +1,1 @@
+MediaPipe Tasks Vision 1.2.3 (Apache-2.0, Google). pose_landmarker_lite.task from storage.googleapis.com/mediapipe-models. Vendored so the app works offline and nothing is fetched from third parties at runtime.

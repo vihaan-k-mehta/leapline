@@ -13,7 +13,7 @@ It runs as an installable web app (PWA): open it in Safari on iPhone → Share �
 - **Progress**: weekly-best chart with goal line, trend ETA, include/exclude/delete jumps.
 - **Settings**: in/cm, reach & goal, export/import backup, restart plan, delete all data.
 
-Height uses the flight-time method h = g·t²/8. Land tall — bent-knee landings inflate the number.
+Height uses the flight-time method h = g·t²/8. Tracking is MediaPipe Pose running on the phone. Takeoff is found by fitting the feet's flight parabola (gravity known), so it lands between frames. Air time is 2 × (hip apex − takeoff), which is robust to tracker lag at landing and to bent-knee landings.
 
 ## Run locally
 ```bash
@@ -26,11 +26,12 @@ python3 -m http.server 8000      # then open http://localhost:8000
 cd test && npm i && node e2e.mjs   # 22 end-to-end checks in headless Chrome, synthetic jump videos with known air time
 python3 make_scene.py standing 60 0.55 | ffmpeg -f rawvideo -pix_fmt rgb24 -s 240x320 -r 60 -i - -pix_fmt yuv420p cam_standing.y4m
 python3 make_scene.py approach 60 0.65 | ffmpeg -f rawvideo -pix_fmt rgb24 -s 240x320 -r 60 -i - -pix_fmt yuv420p cam_approach.y4m
-node live.mjs                      # live test via Chrome's fake webcam (standing + approach)
+python3 make_real.py standing 30 0.55 | ffmpeg -f rawvideo -pix_fmt rgb24 -s 360x640 -r 30 -i - -pix_fmt yuv420p real_standing30.y4m   # real person (public-domain US Army footage) composited through a jump
+node live.mjs                      # live test via Chrome's fake webcam (CASES=mode:file:trueCm,...)
 python3 make_jump.py 144 | ffmpeg -f rawvideo -pix_fmt rgb24 -s 240x320 -r 240 -i - -c:v libx264 -pix_fmt yuv420p jump240.mp4  # regenerate a test clip
 ```
 
 ## Files
-`index.html` shell · `app.js` screens/state · `live.js` live camera test · `measure.js` physics, fps detection, auto-detect · `plan.js` exercises & plan · `sw.js` offline cache · `replica/` recon, feature matrix, tokens, brand config.
+`index.html` shell · `app.js` screens/state · `pose.js` body tracking (MediaPipe Pose, vendored in `vendor/mediapipe`, Apache-2.0) · `live.js` live camera test · `measure.js` physics, fps detection, auto-detect · `plan.js` exercises & plan · `sw.js` offline cache · `replica/` recon, feature matrix, tokens, brand config.
 
 Design system: `DESIGN.md`. Product truths: `PRODUCT.md`.

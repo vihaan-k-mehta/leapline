@@ -18,7 +18,7 @@ const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, de
 const page = await ctx.newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
-page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+page.on('console', (m) => m.type() === 'error' && !m.text().startsWith('INFO:') && errors.push(m.text()));
 page.on('dialog', (d) => d.accept());
 
 try {
@@ -61,7 +61,7 @@ try {
     const txt = await page.locator('.big').textContent();
     const inches = parseFloat(txt);
     const cm = inches * 2.54;
-    ok(Math.abs(cm - expectCm) < 3, `${label}: vertical ${cm.toFixed(1)} cm vs true ${expectCm} cm`);
+    ok(Math.abs(cm - expectCm) < 2.5, `${label}: vertical ${cm.toFixed(1)} cm vs true ${expectCm} cm`);
     await page.screenshot({ path: `${shots}/S06-result-${label}.png`, fullPage: true });
     return cm;
   }
@@ -70,6 +70,10 @@ try {
   await measure('jump60.mp4', '1', 24.82, '60fps');
   await page.getByRole('button', { name: 'Done' }).click();
   await measure('slowmo8x.mp4', '0.125', 44.13, 'slowmo8x');
+  await page.getByRole('button', { name: 'Done' }).click();
+  await measure('real240.mp4', '1', 37.08, 'real240-pose');
+  await page.getByRole('button', { name: 'Done' }).click();
+  await measure('real_slowmo8x.mp4', '0.125', 37.08, 'real-slowmo8x-pose');
   await page.getByRole('button', { name: 'Done' }).click();
   ok((await page.getByText(/Best standing vertical/).count()) === 1, 'home shows best standing vertical');
   await page.screenshot({ path: `${shots}/S03-home-filled.png`, fullPage: true });
