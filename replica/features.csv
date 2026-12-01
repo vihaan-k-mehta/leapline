@@ -1,0 +1,26 @@
+feature,area,priority,original,clone,notes
+Measure height from phone video via flight time,measure,must,yes,yes,h=g*t^2/8
+Import slow-motion video,measure,must,yes,yes,real-speed or 4x/8x slowed files; fps auto-detected
+Mark/fix takeoff and landing frames,measure,must,yes,yes,frame stepping +-1/+-10
+Auto-find takeoff and landing,measure,should,yes,partial,feet tracking without ML; needs contrasting shoes/floor; no body-pose model
+Refuse/warn on unmeasurable clips,measure,should,yes,yes,implausible air time refused; low-fps warning; auto-find explains failure
+Standing vs run-up tag,measure,should,yes,partial,user tags it; not auto-detected
+Result: vertical hang time takeoff speed,result,must,yes,yes,plus +- error bar
+Touch height and gap to rim/net,result,should,yes,yes,
+Personal best + milestones,result,could,yes,yes,
+Share card image,result,could,yes,yes,
+Onboarding questionnaire,onboarding,must,yes,yes,shorter: 4 steps
+Weekly phase-based plan,train,must,yes,yes,3 phases + light weeks
+Gym and home exercise variants,train,must,yes,yes,
+Pre-session check-in adapts session,train,should,yes,yes,legs/time/place/game soon; pain holds plan
+Follow-along with timer and tap per set,train,must,yes,yes,rest timer + beep + wake lock
+Weekly best chart with goal line,progress,must,yes,yes,
+ETA to goal,progress,should,yes,yes,linear trend after 3 weeks
+Include/exclude jumps,progress,should,yes,yes,
+Units in/cm,settings,should,yes,yes,
+Account sync,settings,could,yes,skip,local-only by design; export/import backup file instead
+Subscription paywall,settings,could,yes,skip,free
+Delete all data,settings,must,yes,yes,
+Inactivity reminder,engagement,could,yes,partial,in-app banner after 7 days; no push notifications
+Backup export/import,settings,could,no,yes,added
+Accuracy error bar on every result,result,could,no,yes,added
