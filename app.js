@@ -31,6 +31,27 @@
     document.body.appendChild(t); setTimeout(() => t.remove(), 2600);
   }
 
+  // Icon set (24px grid, 2px stroke) — matches the tab bar glyphs.
+  const ICONS = {
+    video: '<rect x="2" y="6" width="14" height="12" rx="2"/><path d="M16 10l6-3v10l-6-3"/>',
+    target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+    calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/>',
+    lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+    sparkles: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.7 1.8 1.8.7-1.8.7L19 20l-.7-1.8-1.8-.7 1.8-.7z"/>',
+    trash: '<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v5M14 11v5"/>',
+    chevL: '<path d="M15 18l-6-6 6-6"/>', chevR: '<path d="M9 18l6-6-6-6"/>', chevD: '<path d="M6 9l6 6 6-6"/>',
+    chevsL: '<path d="M11 17l-5-5 5-5M18 17l-5-5 5-5"/>',
+    check: '<path d="M5 12l5 5 9-10"/>', x: '<path d="M18 6L6 18M6 6l12 12"/>',
+    trophy: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>',
+    alert: '<path d="M12 3l10 18H2z"/><path d="M12 10v4M12 17.5v.01"/>',
+    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    download: '<path d="M12 4v12M7 11l5 5 5-5M4 20h16"/>', upload: '<path d="M12 20V8M7 13l5-5 5 5M4 4h16"/>',
+    refresh: '<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>', user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+    share: '<path d="M12 3v13M7 8l5-5 5 5"/><path d="M5 12v8h14v-8"/>',
+  };
+  const I = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
+  const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
   const counted = () => S.jumps.filter((j) => j.counted !== false);
   const best = () => counted().reduce((b, j) => (!b || j.heightCm > b.heightCm ? j : b), null);
   function weekNo() {
@@ -61,12 +82,12 @@
         <h1 style="font-size:40px;line-height:44px;margin-top:32px">Jump higher.<br><span class="accent">Free, for real.</span></h1>
         <p class="muted">Film a jump in slow motion, get your vertical to the centimetre-ish, and follow a plan that adapts to how your legs feel. No account, no paywall, no trial that turns into a bill.</p>
       </div>
-      <div class="card"><ul class="list small">
-        <li>📹 <span>Vertical, hang time and takeoff speed from any slow-mo video</span></li>
-        <li>🏀 <span>See your touch height and how far you are from the rim or net</span></li>
-        <li>🗓️ <span>A 3-phase plan for gym or home, 2–4 days a week</span></li>
-        <li>🔒 <span>Everything stays on this phone</span></li>
-      </ul></div>
+      <ul class="list" style="margin:8px 0 24px">
+        <li class="feat">${I('video')}<span>Vertical, hang time and takeoff speed from any slow-mo video</span></li>
+        <li class="feat">${I('target')}<span>Your touch height, and how far you are from the rim or net</span></li>
+        <li class="feat">${I('calendar')}<span>A 3-phase plan for gym or home, 2–4 days a week</span></li>
+        <li class="feat">${I('lock')}<span>Everything stays on this phone</span></li>
+      </ul>
       <button class="btn primary block" id="start">Set up my plan</button>
       <p class="xs muted" style="margin-top:16px">Not medical advice. If something hurts, stop and see a professional. Under 18? Train with an adult who knows the lifts.</p>`;
     $('#start').onclick = () => go('onboard');
@@ -153,12 +174,12 @@
         <div class="muted small">Best vertical</div>
         ${b ? `<div class="big">${len(b.heightCm)}<small>${unit()}</small></div>
           <div class="row between small" style="margin-top:12px"><span class="muted">Goal ${len(p.goalCm)} ${unit()}</span>
-          <span class="${gap <= 0 ? 'success-t' : ''}">${gap <= 0 ? 'Goal reached 🎉' : `${len(gap)} ${unit()} to go`}</span></div>
+          <span class="${gap <= 0 ? 'success-t' : ''}">${gap <= 0 ? 'Goal reached' : `${len(gap)} ${unit()} to go`}</span></div>
           <div class="bar" style="margin-top:8px"><i style="width:${Math.min(100, (b.heightCm / p.goalCm) * 100)}%"></i></div>`
         : `<div class="big">—</div><p class="muted small" style="margin-top:8px">No jumps yet. Your first measurement sets the baseline for the plan.</p>`}
       </div>
-      ${stale && b ? `<div class="card banner small">It's been over a week since your last measured jump. Test again to track the plan.</div>` : ''}
-      <button class="btn primary block" id="film">📹 Measure a jump</button>
+      ${stale && b ? `<div class="card notice small">${I('clock')}<span>It's been over a week since your last measured jump. Test again to keep the plan honest.</span></div>` : ''}
+      <button class="btn primary block" id="film">${I('video')}Measure a jump</button>
       <h2>This week · ${esc(phase.name)}</h2>
       <div class="week" aria-label="Training days">${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((l, i) => `<div class="day ${trainDays.includes(i) ? 'train' : ''} ${doneDays.has(i) ? 'done' : ''} ${i === today ? 'today' : ''}">${l}</div>`).join('')}</div>
       <div class="card row between">
@@ -176,7 +197,7 @@
       ? [['Women’s net', NET_W_CM], ['Men’s net', NET_M_CM], ['Rim', RIM_CM]]
       : [['Rim', RIM_CM], ['Dunk height (hand over rim)', RIM_CM + 15]];
     return `<div class="card"><div class="muted small">Your touch</div>
-      <div style="font-size:28px;font-weight:800">${imperial() ? ftin(touch) : Math.round(touch) + ' cm'}</div>
+      <div class="touch">${imperial() ? ftin(touch) : Math.round(touch) + ' cm'}</div>
       <ul class="list small" style="margin-top:8px">${targets.map(([n, h]) => {
         const d = touch - h;
         return `<li><span class="grow">${n}</span><span class="${d >= 0 ? 'success-t' : 'muted'}">${d >= 0 ? `+${len(d)} ${unit()} over` : `${len(-d)} ${unit()} short`}</span></li>`;
@@ -187,16 +208,16 @@
   SCREENS.measure = () => {
     app.innerHTML = `
       <h1>Measure a jump</h1>
-      <div class="card small">
-        <h3>How to film</h3>
-        <ol style="margin:0;padding-left:20px" class="muted">
+      <details class="card small howto" ${S.jumps.some((j) => j.flight) ? '' : 'open'}>
+        <summary>How to film ${I('chevD')}</summary>
+        <ol style="margin:8px 0 0;padding-left:20px" class="muted">
           <li>Use <b>Slo-mo</b> (Camera → Slo-mo). 240 fps is most accurate.</li>
           <li>Phone still, side-on, around hip height, 3–4 m away.</li>
           <li>Whole body in frame — feet and floor visible the whole time.</li>
           <li>Jump, land, stay in frame a moment. Land tall, not in a deep squat.</li>
         </ol>
-      </div>
-      <label class="btn primary block" for="vid" style="color:var(--on-accent);margin:0">Choose or film a video</label>
+      </details>
+      <label class="btn primary block" for="vid" style="color:var(--on-accent);margin:0">${I('video')}Choose or film a video</label>
       <input id="vid" type="file" accept="video/*" class="hidden">
       <div id="work"></div>`;
     let url = null, cancelled = false;
@@ -217,9 +238,9 @@
         <input type="range" class="scrub" id="scrub" min="0" max="1000" value="0" aria-label="Scrub video" style="margin-top:12px">
         <div class="row between xs muted"><span id="tc">0.000 s</span><span id="fpsl">detecting frame rate…</span></div>
         <div class="grid3" style="margin-top:12px">
-          <button class="btn sm" id="b10" aria-label="Back 10 frames">−10</button>
-          <button class="btn sm" id="b1" aria-label="Back 1 frame">◀ 1</button>
-          <button class="btn sm" id="f1" aria-label="Forward 1 frame">1 ▶</button>
+          <button class="btn sm" id="b10" aria-label="Back 10 frames">${I('chevsL')}10</button>
+          <button class="btn sm" id="b1" aria-label="Back 1 frame">${I('chevL')}1</button>
+          <button class="btn sm" id="f1" aria-label="Forward 1 frame">1${I('chevR')}</button>
         </div>
         <div id="fpsrow" class="hidden"><label for="fpssel">Couldn't read the frame rate — what was it filmed at?</label>
           <select id="fpssel"><option>30</option><option>60</option><option>120</option><option>240</option></select></div>
@@ -234,7 +255,7 @@
       <div class="card">
         <h3>Mark the jump</h3>
         <p class="small muted">Step to the <b>last frame with toes on the floor</b> → Takeoff. Then the <b>first frame a foot touches down</b> → Landing.</p>
-        <button class="btn block" id="auto">✨ Find takeoff & landing for me</button>
+        <button class="btn block" id="auto">${I('sparkles')}Find takeoff &amp; landing for me</button>
         <div class="bar hidden" id="aprog" style="margin-top:8px"><i style="width:0"></i></div>
         <div class="marks" style="margin-top:12px">
           <button class="mark" id="mt"><div class="xs muted">Takeoff</div><b id="mtv">not set</b></button>
@@ -296,7 +317,7 @@
           toast('Suggested — step frames to fine-tune, then tap the marks again');
         }
       } finally {
-        if (!isCancelled()) { btn.disabled = false; btn.textContent = '✨ Find takeoff & landing for me'; $('#aprog').classList.add('hidden'); }
+        if (!isCancelled()) { btn.disabled = false; btn.innerHTML = `${I('sparkles')}Find takeoff &amp; landing for me`; $('#aprog').classList.add('hidden'); }
       }
     };
     $('#calc').onclick = () => {
@@ -335,10 +356,10 @@
   SCREENS.result = ({ j, isPB, newMs = [] }) => {
     if (!j) return go('home');
     app.innerHTML = `
-      <h1>${isPB ? '🎉 New best!' : 'Jump measured'}</h1>
+      <h1>${isPB ? 'New personal best' : 'Jump measured'}</h1>
       <div class="card">
         <div class="muted small">Vertical · ${j.type === 'runup' ? 'run-up' : 'standing'}</div>
-        <div class="big">${len(j.heightCm)}<small>${unit()}</small></div>
+        <div class="big land"><span id="count">${len(j.heightCm)}</span><small>${unit()}</small></div>
         <div class="xs muted" style="margin-top:6px">± ${len(j.errCm, 1)} ${unit()} from frame timing at ${j.fps} fps</div>
         <div class="grid3" style="margin-top:16px">
           <div class="stat"><b>${j.flight.toFixed(3)}</b><span>hang time (s)</span></div>
@@ -346,17 +367,31 @@
           <div class="stat"><b>${j.fps}</b><span>fps</span></div>
         </div>
       </div>
-      ${newMs.map((m) => `<div class="card banner"><b>Milestone:</b> ${esc(m)}</div>`).join('')}
+      ${newMs.map((m) => `<div class="card notice">${I('trophy')}<span><b>Milestone</b> · ${esc(m)}</span></div>`).join('')}
       ${touchCard(j)}
-      <div class="grid2"><button class="btn" id="share">Share card</button><button class="btn" id="again">Measure another</button></div>
+      <div class="grid2"><button class="btn" id="share">${I('share')}Share card</button><button class="btn" id="again">Measure another</button></div>
       <button class="btn block" id="drop" style="margin-top:12px">Don't count this jump</button>
       <button class="btn primary block" id="home" style="margin-top:12px">Done</button>
       <p class="xs muted" style="margin-top:12px">Flight-time estimate. Landing with bent knees or tucked legs adds air time and inflates the number — land tall for honest results.</p>`;
+    countUp($('#count'), j.heightCm);
+    if (isPB) navigator.vibrate?.([12, 60, 12]);
     $('#share').onclick = () => shareCard(j);
     $('#again').onclick = () => go('measure');
     $('#home').onclick = () => go('home');
     $('#drop').onclick = () => { const x = S.jumps.find((y) => y.id === j.id); if (x) x.counted = false; save(); toast('Left out of your stats'); go('home'); };
   };
+
+  // The one authored moment: the result number counts up as it lands.
+  function countUp(el, cm) {
+    if (!el || reducedMotion()) return;
+    const target = fromCm(cm), t0 = performance.now(), dur = 900;
+    const step = (now) => {
+      const p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(2, -10 * p);
+      el.textContent = (target * (p >= 1 ? 1 : e)).toFixed(1);
+      if (p < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
 
   async function shareCard(j) {
     const c = document.createElement('canvas'); c.width = 1080; c.height = 1350;
@@ -399,7 +434,7 @@
           <label>Where</label><div class="row wrap" data-k="place">${chips([['gym', 'Gym'], ['home', 'Home']], ci.place)}</div>
           <label>Game or competition in the next 2 days?</label><div class="row wrap" data-k="gameSoon">${chips([['no', 'No'], ['yes', 'Yes']], ci.gameSoon ? 'yes' : 'no')}</div>
         </div>
-        ${ci.legs === 'pain' ? `<div class="card warn"><b>Skip today.</b><p class="small muted" style="margin:6px 0 0">Pain is different from soreness. The plan stays where it is — nothing is lost. If it keeps hurting, see a physio or doctor before jumping again.</p><button class="btn block" id="logpain" style="margin-top:12px">Log it and rest</button></div>`
+        ${ci.legs === 'pain' ? `<div class="card notice warn">${I('alert')}<div class="grow"><b>Skip today.</b><p class="small muted" style="margin:6px 0 0">Pain is different from soreness. The plan stays where it is — nothing is lost. If it keeps hurting, see a physio or doctor before jumping again.</p><button class="btn block" id="logpain" style="margin-top:12px">Log it and rest</button></div></div>`
         : `<div class="card">
           <div class="row between"><h3>Session ${nextKey}: ${esc(sess.title)}</h3><span class="pill">~${sess.minutes} min</span></div>
           ${sess.notes.map((n) => `<p class="xs accent" style="margin:6px 0 0">${esc(n)}</p>`).join('')}
@@ -407,7 +442,7 @@
           <button class="btn primary block" id="go" style="margin-top:12px">Start session</button>
         </div>`}
         <h2>This phase</h2>
-        <div class="card small">${keys.map((k, i) => `<div class="row between" style="padding:6px 0"><span>${k}: ${esc(phase.sessions[k].title)}</span><span class="${i < done ? 'success-t' : 'muted'}">${i < done ? 'done ✓' : i === done ? 'next' : ''}</span></div>`).join('')}</div>`;
+        <div class="card small">${keys.map((k, i) => `<div class="row between" style="padding:6px 0"><span>${k}: ${esc(phase.sessions[k].title)}</span><span class="${i < done ? 'success-t' : 'muted'}">${i < done ? 'Done' : i === done ? 'Next' : ''}</span></div>`).join('')}</div>`;
       app.querySelectorAll('[data-k]').forEach((g) => g.addEventListener('click', (e) => {
         const b = e.target.closest('.chip'); if (!b) return;
         const k = g.dataset.k, val = b.dataset.v;
@@ -437,7 +472,7 @@
     }
     function render() {
       const total = sess.list.reduce((s, e) => s + e.sets, 0), have = done.reduce((s, n) => s + n, 0);
-      const head = `<div class="row between"><button class="btn sm" id="quit">✕ End</button><span class="small muted">${have}/${total} sets</span></div>
+      const head = `<div class="row between"><button class="btn sm" id="quit">${I('x')}End</button><span class="small muted">${have}/${total} sets</span></div>
         <div class="bar" style="margin:12px 0"><i style="width:${(have / total) * 100}%"></i></div>`;
       if (idx === -1) {
         app.innerHTML = `${head}<h1>Warm-up</h1><p class="muted">About 8 minutes. Don't skip it — cold jumping is how ankles get rolled.</p>
@@ -446,7 +481,7 @@
         $('#next').onclick = () => { idx = 0; render(); };
       } else if (idx >= sess.list.length) {
         const mins = Math.round((Date.now() - started) / 60000);
-        app.innerHTML = `<h1>Session done 💪</h1><div class="card"><div class="grid2"><div class="stat"><b>${have}</b><span>sets</span></div><div class="stat"><b>${mins}</b><span>minutes</span></div></div></div>
+        app.innerHTML = `<h1>Session done</h1><div class="card"><div class="grid2"><div class="stat"><b>${have}</b><span>sets</span></div><div class="stat"><b>${mins}</b><span>minutes</span></div></div></div>
           <p class="muted small">Recovery matters as much as the session: sleep, food and a rest day before the next hard one.</p>
           <button class="btn primary block" id="fin">Save</button>`;
         $('#fin').onclick = () => { S.sessions.push({ id: uid(), date: Date.now(), week, key: sess.key, sets: have, minutes: mins, checkin: ci }); save(); toast('Session saved'); go('home'); };
@@ -459,12 +494,13 @@
           <div class="card small">${esc(e.cue)}</div>
           ${resting ? `<div class="card"><div class="small muted" style="text-align:center">Rest</div><div class="timer" id="clock">0:00</div><div class="row"><button class="btn grow" id="add">+15 s</button><button class="btn primary grow" id="skip">Skip rest</button></div></div>` : ''}
           <div class="small muted" style="margin-top:8px">Tap a set when you finish it</div>
-          <div class="sets">${Array.from({ length: e.sets }, (_, i) => `<button class="set ${i < done[idx] ? 'done' : ''}" data-i="${i}" aria-label="Set ${i + 1}${i < done[idx] ? ' done' : ''}">${i < done[idx] ? '✓' : i + 1}</button>`).join('')}</div>
-          <div class="row" style="margin-top:24px"><button class="btn" id="prev" ${idx === 0 ? 'disabled' : ''}>◀ Prev</button><button class="btn ${done[idx] >= e.sets ? 'primary' : ''} grow" id="nextEx">${idx === sess.list.length - 1 ? 'Finish' : 'Next exercise ▶'}</button></div>`;
+          <div class="sets">${Array.from({ length: e.sets }, (_, i) => `<button class="set ${i < done[idx] ? 'done' : ''}" data-i="${i}" aria-label="Set ${i + 1}${i < done[idx] ? ' done' : ''}">${i < done[idx] ? I('check', 'lg') : i + 1}</button>`).join('')}</div>
+          <div class="row" style="margin-top:24px"><button class="btn" id="prev" ${idx === 0 ? 'disabled' : ''}>${I('chevL')}Prev</button><button class="btn ${done[idx] >= e.sets ? 'primary' : ''} grow" id="nextEx">${idx === sess.list.length - 1 ? 'Finish' : `Next exercise${I('chevR')}`}</button></div>`;
         app.querySelectorAll('.set').forEach((b) => (b.onclick = () => {
           const i = +b.dataset.i;
           if (i < done[idx]) { done[idx] = i; stopTimer(); return render(); }
           done[idx] = i + 1;
+          navigator.vibrate?.(10);
           stopTimer();
           if (done[idx] < e.sets || idx < sess.list.length - 1) startRest(e.rest);
           render();
@@ -521,7 +557,7 @@
           <div class="grow"><b class="${j.counted === false ? 'muted' : ''}">${len(j.heightCm)} ${unit()}</b> ${b && j.id === b.id ? '<span class="pill accent">PB</span>' : ''}
           <div class="xs muted">${fmtDate(j.date)} · ${j.source === 'self-reported' ? 'self-reported' : `${j.type === 'runup' ? 'run-up' : 'standing'} · ${j.flight.toFixed(3)} s · ${j.fps} fps`}</div></div>
           <button class="btn sm" data-tog="${j.id}">${j.counted === false ? 'Count' : 'Exclude'}</button>
-          <button class="btn sm danger" data-del="${j.id}" aria-label="Delete jump">🗑</button></li>`).join('')}</ul>` : '<p class="muted small" style="margin:0">No jumps yet.</p>'}</div>`;
+          <button class="btn sm danger" data-del="${j.id}" aria-label="Delete jump">${I('trash')}</button></li>`).join('')}</ul>` : '<p class="muted small" style="margin:0">No jumps yet.</p>'}</div>`;
     app.querySelectorAll('[data-tog]').forEach((x) => (x.onclick = () => { const j = S.jumps.find((y) => y.id === x.dataset.tog); j.counted = j.counted === false; save(); go('progress'); }));
     app.querySelectorAll('[data-del]').forEach((x) => (x.onclick = () => { if (confirm('Delete this jump?')) { S.jumps = S.jumps.filter((y) => y.id !== x.dataset.del); save(); go('progress'); } }));
   };
@@ -548,25 +584,28 @@
     const p = S.profile;
     app.innerHTML = `
       <h1>Settings</h1>
-      <div class="card">
-        <label>Units</label><div class="row wrap" id="units">${chips([['in', 'Inches'], ['cm', 'Centimetres']], p.units)}</div>
+      <div class="group-label">Measurements</div>
+      <div class="card" style="margin-top:8px">
+        <label style="margin-top:0">Units</label><div class="row wrap" id="units">${chips([['in', 'Inches'], ['cm', 'Centimetres']], p.units)}</div>
         <label for="reach">Standing reach (${unit()})</label><input id="reach" type="number" inputmode="decimal" value="${fromCm(p.reachCm).toFixed(1)}">
         <label for="goal">Goal vertical (${unit()})</label><input id="goal" type="number" inputmode="decimal" value="${fromCm(p.goalCm).toFixed(1)}">
-        <button class="btn block" id="saveP" style="margin-top:12px">Save</button>
-        <button class="btn block" id="redo" style="margin-top:8px">Redo setup (sport, schedule, plan length)</button>
+        <button class="btn primary block" id="saveP" style="margin-top:16px">Save changes</button>
       </div>
-      <div class="card">
-        <h3>Your data</h3>
-        <p class="small muted">Everything lives on this device only. Videos are never stored or uploaded. Back up to a file to move phones.</p>
-        <div class="grid2"><button class="btn" id="exp">Export backup</button><label class="btn" for="imp" style="margin:0;color:var(--text)">Import backup</label></div>
-        <input id="imp" type="file" accept="application/json,.json" class="hidden">
-        <button class="btn block" id="restart" style="margin-top:8px">Restart plan from week 1</button>
-        <button class="btn block danger" id="wipe" style="margin-top:8px">Delete all data</button>
+      <div class="group-label">Plan</div>
+      <div class="group">
+        <button class="group-row" id="redo">${I('user')}<span class="grow">Redo setup</span>${I('chevR', 'chev')}</button>
+        <button class="group-row" id="restart">${I('refresh')}<span class="grow">Restart plan from week 1</span>${I('chevR', 'chev')}</button>
       </div>
-      <div class="card small muted">
-        <h3 style="color:var(--text)">Install on iPhone</h3>
-        Open this page in Safari → tap Share → <b>Add to Home Screen</b>. It then works offline like a normal app.
+      <div class="group-label">Your data</div>
+      <div class="group">
+        <button class="group-row" id="exp">${I('download')}<span class="grow">Export backup</span>${I('chevR', 'chev')}</button>
+        <label class="group-row" for="imp">${I('upload')}<span class="grow">Import backup</span>${I('chevR', 'chev')}</label>
+        <button class="group-row danger" id="wipe">${I('trash')}<span class="grow">Delete all data</span></button>
       </div>
+      <input id="imp" type="file" accept="application/json,.json" class="hidden">
+      <p class="group-note">Everything lives on this device only. Videos are never stored or uploaded. Export a backup to move phones.</p>
+      <div class="group-label">Install on iPhone</div>
+      <div class="card small muted" style="margin-top:8px">Open this page in Safari, tap Share, then <b style="color:var(--text)">Add to Home Screen</b>. It then works offline like a normal app.</div>
       <p class="xs muted">Leapline is free. Height is estimated from time in the air (h = g·t²/8); treat it as an estimate, not a certified test. Not medical advice.</p>`;
     $('#units').onclick = (e) => { const b = e.target.closest('.chip'); if (!b) return; p.units = b.dataset.v; save(); go('settings'); };
     $('#saveP').onclick = () => {
